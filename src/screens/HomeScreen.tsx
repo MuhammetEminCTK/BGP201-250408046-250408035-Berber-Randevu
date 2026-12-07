@@ -1,10 +1,11 @@
-import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Ionicons } from '@expo/vector-icons';
 import CustomButton from '../components/CustomButton';
 import ServiceCard from '../components/ServiceCard';
-import { COLORS, FONT_SIZES, SPACING } from '../constants/theme';
+import { COLORS, FONT_SIZES, RADIUS, SPACING } from '../constants/theme';
 import { MOCK_SERVICES } from '../constants/mockServices';
 import { useAppointments } from '../context/AppointmentsContext';
 import { RootStackParamList } from '../navigation/types';
@@ -15,14 +16,46 @@ type Nav = NativeStackNavigationProp<RootStackParamList>;
 export default function HomeScreen() {
   const navigation = useNavigation<Nav>();
   const { appointments } = useAppointments();
+  const [searchQuery, setSearchQuery] = useState('');
   const activeCount = appointments.filter((a) => a.status === 'Aktif').length;
-  const popular = MOCK_SERVICES.slice(0, 3);
+  const normalizedQuery = searchQuery.trim().toLocaleLowerCase('tr');
+  const popular = normalizedQuery
+    ? MOCK_SERVICES.filter((service) =>
+        `${service.name} ${service.category} ${service.description}`
+          .toLocaleLowerCase('tr')
+          .includes(normalizedQuery),
+      )
+    : MOCK_SERVICES.slice(0, 3);
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.brand}>BERBER</Text>
       <Text style={styles.headline}>Sıra sizi{'\n'}bekliyor.</Text>
       <Text style={styles.subtitle}>Hizmetini seç, uygun gün ve saati işaretle.</Text>
+
+      <View style={styles.searchContainer}>
+        <Ionicons name="search" size={20} color={COLORS.textLight} />
+        <TextInput
+          style={styles.searchInput}
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          placeholder="Hizmet ara..."
+          placeholderTextColor={COLORS.textLight}
+          returnKeyType="search"
+          autoCapitalize="none"
+          accessibilityLabel="Hizmet arama"
+        />
+        {searchQuery.length > 0 && (
+          <TouchableOpacity
+            onPress={() => setSearchQuery('')}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Aramayı temizle"
+          >
+            <Ionicons name="close-circle" size={20} color={COLORS.textLight} />
+          </TouchableOpacity>
+        )}
+      </View>
 
       <View style={styles.stats}>
         <View style={styles.stat}>
@@ -41,15 +74,21 @@ export default function HomeScreen() {
         onPress={() => navigation.navigate('MainTabs', { screen: 'Services' })}
       />
 
-      <Text style={styles.sectionTitle}>Öne Çıkanlar</Text>
-      {popular.map((service, index) => (
-        <ServiceCard
-          key={service.id}
-          service={service}
-          index={index}
-          onPress={() => navigation.navigate('ServiceDetail', { serviceId: service.id })}
-        />
-      ))}
+      <Text style={styles.sectionTitle}>
+        {normalizedQuery ? 'Arama Sonuçları' : 'Öne Çıkanlar'}
+      </Text>
+      {popular.length > 0 ? (
+        popular.map((service, index) => (
+          <ServiceCard
+            key={service.id}
+            service={service}
+            index={index}
+            onPress={() => navigation.navigate('ServiceDetail', { serviceId: service.id })}
+          />
+        ))
+      ) : (
+        <Text style={styles.emptyText}>Bu arama ile eşleşen hizmet bulunamadı.</Text>
+      )}
     </ScrollView>
   );
 }
@@ -71,6 +110,24 @@ const styles = StyleSheet.create({
     lineHeight: 46,
   },
   subtitle: { fontSize: FONT_SIZES.body, color: COLORS.textLight, marginTop: SPACING.sm },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: SPACING.lg,
+    minHeight: 48,
+    paddingHorizontal: SPACING.md,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.sm,
+  },
+  searchInput: {
+    flex: 1,
+    height: 48,
+    marginHorizontal: SPACING.sm,
+    color: COLORS.text,
+    fontSize: FONT_SIZES.body,
+  },
   stats: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -96,5 +153,10 @@ const styles = StyleSheet.create({
     letterSpacing: 3,
     marginTop: SPACING.xl,
     marginBottom: SPACING.sm,
+  },
+  emptyText: {
+    paddingVertical: SPACING.lg,
+    color: COLORS.textLight,
+    fontSize: FONT_SIZES.body,
   },
 });
