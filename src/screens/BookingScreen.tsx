@@ -38,6 +38,7 @@ export default function BookingScreen({ route, navigation }: Props) {
 
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   // Form alanları ve hata mesajları (9. hafta)
   const [name, setName] = useState('');
@@ -60,8 +61,8 @@ export default function BookingScreen({ route, navigation }: Props) {
 
   const canConfirm = selectedDate !== null && selectedTime !== null;
 
-  const handleConfirm = () => {
-    if (!selectedDate || !selectedTime) return;
+  const handleConfirm = async () => {
+    if (!selectedDate || !selectedTime || saving) return;
 
     const nErr = validateName(name);
     const pErr = validatePhone(phone);
@@ -69,18 +70,28 @@ export default function BookingScreen({ route, navigation }: Props) {
     setPhoneError(pErr);
     if (nErr || pErr) return; // hatalı girişte kaydetme, uyarıları göster
 
-    addAppointment({
-      serviceId: service.id,
-      serviceName: service.name,
-      date: selectedDate,
-      time: selectedTime,
-      price: service.price,
-      customerName: name.trim(),
-      phone: phone.replace(/\s/g, ''),
-      note: note.trim(),
-    });
-    Alert.alert('Randevu oluşturuldu', `${service.name} - ${selectedDate} ${selectedTime}`);
-    navigation.navigate('MainTabs', { screen: 'Appointments' });
+    setSaving(true);
+    try {
+      await addAppointment({
+        serviceId: service.id,
+        serviceName: service.name,
+        date: selectedDate,
+        time: selectedTime,
+        price: service.price,
+        customerName: name.trim(),
+        phone: phone.replace(/\s/g, ''),
+        note: note.trim(),
+      });
+      Alert.alert('Randevu oluşturuldu', `${service.name} - ${selectedDate} ${selectedTime}`);
+      navigation.navigate('MainTabs', { screen: 'Appointments' });
+    } catch (error) {
+      Alert.alert(
+        'Randevu kaydedilemedi',
+        error instanceof Error ? error.message : 'Lütfen tekrar deneyin.',
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -161,7 +172,11 @@ export default function BookingScreen({ route, navigation }: Props) {
           returnKeyType="done"
         />
 
-        <CustomButton title="Randevuyu Onayla" onPress={handleConfirm} disabled={!canConfirm} />
+        <CustomButton
+          title={saving ? 'Kaydediliyor...' : 'Randevuyu Onayla'}
+          onPress={() => void handleConfirm()}
+          disabled={!canConfirm || saving}
+        />
       </ScrollView>
     </KeyboardAvoidingView>
   );

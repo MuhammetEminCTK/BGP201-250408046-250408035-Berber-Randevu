@@ -2,6 +2,9 @@ import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { COLORS } from '../constants/theme';
+import LoadingView from '../components/LoadingView';
+import { useAuth } from '../context/AuthContext';
+import AuthScreen from '../screens/AuthScreen';
 import BookingScreen from '../screens/BookingScreen';
 import ServiceDetailScreen from '../screens/ServiceDetailScreen';
 import TabNavigator from './TabNavigator';
@@ -11,6 +14,16 @@ import { RootStackParamList } from './types';
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export default function AppNavigator() {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return <LoadingView message="Oturum kontrol ediliyor..." />;
+  }
+
+  if (!user) {
+    return <AuthScreen />;
+  }
+
   return (
     <NavigationContainer>
       <Stack.Navigator

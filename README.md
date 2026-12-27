@@ -16,7 +16,7 @@ ve silmesini sağlayan React Native mobil uygulaması. Resmi tatil günleri rand
 - [x] Hafta 9: Randevu formu, ad/telefon doğrulama, hatalı girişte uyarı, klavyede sonraki alana geçiş
 - [x] Hafta 10: Nager.Date resmi tatil API'si, yükleniyor ve hata durumları, pull-to-refresh
 - [ ] Hafta 11: FlatList ile arama ve filtreleme
-- [ ] Hafta 12: Firebase kimlik doğrulama ve Firestore (ekleme, listeleme, güncelleme, silme)
+- [x] Hafta 12: Firebase kimlik doğrulama ve Firestore (ekleme, listeleme, güncelleme, silme)
 - [ ] Hafta 13: Boş liste durumları, (bonus) kamera/galeri
 
 ## Ekranlar
@@ -35,14 +35,25 @@ npx expo start
 ```
 Telefonda Expo Go ile QR kodunu okutun veya Android emülatöründe `a` tuşuna basın.
 
+## Firebase kurulumu
+1. Firebase Console'da bir proje ve web uygulaması oluşturun.
+2. Authentication > Sign-in method bölümünden **E-posta/Şifre** girişini etkinleştirin.
+3. Firestore Database oluşturun ve proje kökündeki `firestore.rules` içeriğini Firestore Rules bölümüne yayımlayın.
+4. `.env.example` dosyasını `.env` olarak kopyalayın ve Firebase web uygulaması ayarlarıyla değerleri doldurun.
+5. `npx expo start -c` ile uygulamayı yeniden başlatın.
+
+Kullanıcılar e-posta ve şifreyle kayıt olur; profil bilgileri yalnızca giriş yapan kullanıcıya gösterilir.
+Randevular `appointments` koleksiyonunda kullanıcı UID'sine göre saklanır. Tarihi geçmiş ve iptal
+edilmemiş randevular profilin tıraş geçmişinde görünür.
+
 ## Klasör yapısı
 ```
 src/
 ├── screens/      # her ekran ayrı dosya
 ├── components/   # tekrar kullanılan bileşenler
 ├── navigation/   # AppNavigator, TabNavigator, types
-├── context/      # AppointmentsContext
-├── services/     # holidayApi.ts
+├── context/      # AuthContext, AppointmentsContext
+├── services/     # firebase.ts, holidayApi.ts
 ├── hooks/        # useHolidays
 ├── types/        # veri modelleri
 ├── utils/        # validation.ts, dateUtils.ts

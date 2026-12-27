@@ -18,9 +18,7 @@ export function useHolidays(): UseHolidaysResult {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  const load = useCallback(async (): Promise<{ holidays: HolidayMap; error: string | null }> => {
     try {
       const year = new Date().getFullYear();
       const [thisYear, nextYear] = await Promise.all([
@@ -31,17 +29,39 @@ export function useHolidays(): UseHolidaysResult {
       [...thisYear, ...nextYear].forEach((h) => {
         map[apiDateToDisplay(h.date)] = h.localName;
       });
-      setHolidays(map);
+      return { holidays: map, error: null };
     } catch {
-      setError('Resmi tatil günleri alınamadı. Tüm günler açık gösteriliyor.');
-    } finally {
-      setLoading(false);
+      return {
+        holidays: {},
+        error: 'Resmi tatil günleri alınamadı. Tüm günler açık gösteriliyor.',
+      };
     }
   }, []);
 
   useEffect(() => {
-    load();
+    let active = true;
+
+    void load().then((result) => {
+      if (!active) return;
+      setHolidays(result.holidays);
+      setError(result.error);
+      setLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
   }, [load]);
 
-  return { holidays, loading, error, refresh: load };
+  const refresh = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    void load().then((result) => {
+      setHolidays(result.holidays);
+      setError(result.error);
+      setLoading(false);
+    });
+  }, [load]);
+
+  return { holidays, loading, error, refresh };
 }
