@@ -7,6 +7,7 @@ import {
   type Auth,
 } from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
+import { Platform } from 'react-native';
 
 const firebaseConfig = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
@@ -25,15 +26,19 @@ let db: Firestore | null = null;
 if (firebaseConfigured) {
   const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
-  try {
-    auth = initializeAuth(app, {
-      persistence: getReactNativePersistence(AsyncStorage),
-    });
-  } catch (error) {
-    if (!(error instanceof FirebaseError) || error.code !== 'auth/already-initialized') {
-      throw error;
-    }
+  if (Platform.OS === 'web') {
     auth = getAuth(app);
+  } else {
+    try {
+      auth = initializeAuth(app, {
+        persistence: getReactNativePersistence(AsyncStorage),
+      });
+    } catch (error) {
+      if (!(error instanceof FirebaseError) || error.code !== 'auth/already-initialized') {
+        throw error;
+      }
+      auth = getAuth(app);
+    }
   }
 
   db = getFirestore(app);
